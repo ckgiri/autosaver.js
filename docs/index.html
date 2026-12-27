@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>autosaver.js demo</title>
+    <meta name="description" content="Saves what users type into a form, and restores it after a reload. Try it." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8l4 5 8-10' fill='none' stroke='%2316a34a' stroke-width='3'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --line: light-dark(#cbd5e1, #334155);
+        --soft: light-dark(#f1f5f9, #1e293b);
+        --main: light-dark(#0369a1, #7dd3fc);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 40px 16px 64px;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        background: light-dark(#fff, #0f172a);
+        color: light-dark(#0f172a, #e2e8f0);
+      }
+      h1 {
+        margin: 0;
+        font-size: 32px;
+        line-height: 1.2;
+      }
+      h2 {
+        margin: 40px 0 4px;
+        font-size: 20px;
+      }
+      p {
+        margin: 4px 0 12px;
+      }
+      a {
+        color: var(--main);
+      }
+      button {
+        min-height: 44px;
+        padding: 8px 14px;
+        font: inherit;
+        color: var(--main);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #f59e0b;
+        outline-offset: 2px;
+      }
+      pre {
+        padding: 12px 14px;
+        background: var(--soft);
+        border-radius: 6px;
+        overflow-x: auto;
+      }
+
+      form {
+        display: grid;
+        gap: 14px;
+        padding: 16px;
+        background: var(--soft);
+        border-radius: 8px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+      }
+      input:not([type='checkbox'], [type='radio']),
+      select,
+      textarea {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 12px;
+        font: inherit;
+        color: inherit;
+        background: light-dark(#fff, #0f172a);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid #f59e0b;
+        outline-offset: 2px;
+      }
+      fieldset {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .choice {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+      }
+      .choice input {
+        width: 18px;
+        height: 18px;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #status {
+        margin: 0;
+        min-height: 1.55em;
+      }
+      #content {
+        min-height: 60px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>autosaver.js</h1>
+    <p>Saves what users type into a form, and restores it after a crash, a reload or a closed tab.</p>
+    <pre><code>npm install autosaver.js</code></pre>
+    <p>
+      <a href="https://github.com/ckgiri/autosaver.js">Code and guide on GitHub</a>, or
+      <a href="https://www.npmjs.com/package/autosaver.js">the package on npm</a>
+    </p>
+
+    <h2>Fill it in, then reload the page</h2>
+    <p>You can also close the tab and open this page again.</p>
+    <form id="form">
+      <label>Your name <input name="name" autocomplete="off" /></label>
+      <label>Message <textarea name="message" rows="4"></textarea></label>
+      <label>
+        Topic
+        <select name="topic">
+          <option>Question</option>
+          <option>Idea</option>
+          <option>Something else</option>
+        </select>
+      </label>
+      <fieldset>
+        <label class="choice"><input type="radio" name="answer" value="email" checked /> Answer by email</label>
+        <label class="choice"><input type="radio" name="answer" value="phone" /> Answer by phone</label>
+        <label class="choice"><input type="checkbox" name="news" /> Send me news</label>
+      </fieldset>
+      <label>
+        Password, which is never saved
+        <input type="password" name="password" autocomplete="new-password" />
+      </label>
+      <div class="buttons">
+        <button type="button" id="reload">Reload the page</button>
+        <button>Send</button>
+        <button type="reset">Empty the form</button>
+      </div>
+      <p id="status" role="status"></p>
+    </form>
+    <p>"Send" sends nothing in this demo. It deletes the draft, as a real form would.</p>
+
+    <h2>What is in the storage</h2>
+    <pre id="content"></pre>
+
+    <h2>The code</h2>
+    <pre><code>import { autosave } from 'autosaver.js';
+
+const draft = autosave('#form', {
+  onSave: (time) =&gt; (status.textContent = `Saved at ${time.toLocaleTimeString()}`),
+  onRestore: (time) =&gt; (status.textContent = `Restored from ${time.toLocaleString()}`),
+});</code></pre>
+
+    <script type="module">
+      import { autosave } from './index.js';
+
+      const get = (id) => document.getElementById(id);
+      const show = (text) => {
+        get('status').textContent = text;
+        const saved = localStorage.getItem('autosaver:demo');
+        get('content').textContent = saved ? JSON.stringify(JSON.parse(saved).values, null, 2) : 'Nothing';
+      };
+      show('Nothing saved yet');
+
+      const draft = autosave('#form', {
+        key: 'demo',
+        onSave: (time) => show(`Saved at ${time.toLocaleTimeString()}`),
+        onRestore: (time) => show(`Restored from ${time.toLocaleString()}`),
+      });
+
+      get('reload').onclick = () => location.reload();
+      get('form').onsubmit = (event) => {
+        event.preventDefault();
+        event.target.reset();
+        draft.clear();
+        setTimeout(() => show('Sent, and the draft is deleted'));
+      };
+      get('form').onreset = () => setTimeout(() => show('Empty, and the draft is deleted'));
+    </script>
+  </body>
+</html>
